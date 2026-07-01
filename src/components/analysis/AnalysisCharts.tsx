@@ -28,43 +28,83 @@ interface AnalysisChartsProps {
   frequencyOptions: string[];
 }
 
-// ── Horizontal bar chart ──────────────────────────────────────────────────────
+// ── Pie chart ──────────────────────────────────────────────────────
 
-function BarChart({
+function PieChart({
   data,
-  maxValue,
-  color = "hsl(220 70% 40%)",
 }: {
   data: { label: string; value: number }[];
-  maxValue: number;
-  color?: string;
 }) {
-  if (data.length === 0 || maxValue === 0) {
+  const total = data.reduce((sum, d) => sum + d.value, 0);
+  if (data.length === 0 || total === 0) {
     return (
       <p className="text-sm text-muted-foreground text-center py-4">
         Ingen data tillgänglig
       </p>
     );
   }
+
+  const colors = [
+    "hsl(220 70% 50%)", "hsl(160 60% 45%)", "hsl(30 80% 55%)",
+    "hsl(280 65% 60%)", "hsl(340 75% 55%)", "hsl(190 80% 40%)",
+    "hsl(10 70% 50%)", "hsl(120 50% 45%)"
+  ];
+
+  let cumulativePercent = 0;
+  
+  function getCoordinatesForPercent(percent: number) {
+    const x = Math.cos(2 * Math.PI * percent);
+    const y = Math.sin(2 * Math.PI * percent);
+    // Round to 10 decimal places to prevent hydration mismatch due to precision differences
+    return [parseFloat(x.toFixed(10)), parseFloat(y.toFixed(10))];
+  }
+
   return (
-    <div className="space-y-2">
-      {data.map(({ label, value }) => {
-        const pct = maxValue > 0 ? (value / maxValue) * 100 : 0;
-        return (
-          <div key={label} className="space-y-1">
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span className="truncate max-w-[70%]">{label}</span>
-              <span className="font-medium text-foreground">{value}</span>
-            </div>
-            <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-              <div
-                className="h-full rounded-full transition-all duration-700"
-                style={{ width: `${pct}%`, background: color }}
+    <div className="flex flex-col items-center justify-center space-y-6">
+      <div className="relative w-48 h-48">
+        <svg viewBox="-1 -1 2 2" className="transform -rotate-90 w-full h-full overflow-visible drop-shadow-sm">
+          {data.map((d, i) => {
+            if (d.value === 0) return null;
+            const slicePercent = d.value / total;
+            
+            if (slicePercent === 1) {
+              return <circle key={d.label} r="1" cx="0" cy="0" fill={colors[i % colors.length]} />;
+            }
+
+            const [startX, startY] = getCoordinatesForPercent(cumulativePercent);
+            cumulativePercent += slicePercent;
+            const [endX, endY] = getCoordinatesForPercent(cumulativePercent);
+            const largeArcFlag = slicePercent > 0.5 ? 1 : 0;
+            const pathData = [
+              `M ${startX} ${startY}`,
+              `A 1 1 0 ${largeArcFlag} 1 ${endX} ${endY}`,
+              `L 0 0`,
+            ].join(" ");
+
+            return (
+              <path 
+                key={d.label} 
+                d={pathData} 
+                fill={colors[i % colors.length]} 
+                className="stroke-background stroke-[0.02] hover:opacity-80 transition-opacity" 
               />
+            );
+          })}
+        </svg>
+      </div>
+      <div className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs w-full max-w-[400px]">
+        {data.map((d, i) => {
+          if (d.value === 0) return null;
+          const pct = Math.round((d.value / total) * 100);
+          return (
+            <div key={d.label} className="flex items-center gap-1.5 min-w-[45%]">
+              <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: colors[i % colors.length] }} />
+              <span className="text-muted-foreground truncate">{d.label}</span>
+              <span className="font-medium shrink-0">({pct}%)</span>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -126,7 +166,8 @@ function SituationalTable({
                 </td>
                 {frequencyOptions.map((freq) => {
                   const count = counts[freq] || 0;
-                  const pct = sitTotal > 0 ? (count / sitTotal) * 100 : 0;
+                  const rawPct = sitTotal > 0 ? (count / sitTotal) * 100 : 0;
+                  const pct = parseFloat(rawPct.toFixed(2));
                   const c = FREQ_PALETTE[freq] ?? { bg: "#eee", text: "#444", bar: "#999" };
                   return (
                     <td
@@ -251,89 +292,104 @@ export function AnalysisCharts({
     <div className="space-y-6">
       {/* Row 1: Age groups + Hearing loss types */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Åldersgrupper</CardTitle>
-            <CardDescription>Fördelning per åldersgrupp</CardDescription>
+        <Card className="rounded-xl overflow-hidden shadow-sm border-outline-variant">
+          <CardHeader className="bg-primary/5 border-b border-primary/20 px-6 py-4">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-1 h-5 bg-primary rounded-full"></div>
+              <CardTitle className="text-base font-bold text-on-surface">Åldersgrupper</CardTitle>
+            </div>
+            <CardDescription className="ml-3">Fördelning per åldersgrupp</CardDescription>
           </CardHeader>
-          <CardContent>
-            <BarChart data={ageData} maxValue={maxAge} color="hsl(220 70% 40%)" />
+          <CardContent className="pt-6">
+            <PieChart data={ageData} />
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Typ av hörselnedsättning</CardTitle>
-            <CardDescription>Antal sessioner per typ och sida</CardDescription>
+        <Card className="rounded-xl overflow-hidden shadow-sm border-outline-variant">
+          <CardHeader className="bg-primary/5 border-b border-primary/20 px-6 py-4">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-1 h-5 bg-primary rounded-full"></div>
+              <CardTitle className="text-base font-bold text-on-surface">Typ av hörselnedsättning</CardTitle>
+            </div>
+            <CardDescription className="ml-3">Antal sessioner per typ och sida</CardDescription>
           </CardHeader>
-          <CardContent>
-            <BarChart data={hlData} maxValue={maxHl} color="hsl(240 60% 50%)" />
+          <CardContent className="pt-6">
+            <PieChart data={hlData} />
           </CardContent>
         </Card>
       </div>
 
       {/* Row 2: HNS Grade + HA Type */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">HNS Grad</CardTitle>
-            <CardDescription>Kombinerat vänster + höger</CardDescription>
+        <Card className="rounded-xl overflow-hidden shadow-sm border-outline-variant">
+          <CardHeader className="bg-primary/5 border-b border-primary/20 px-6 py-4">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-1 h-5 bg-primary rounded-full"></div>
+              <CardTitle className="text-base font-bold text-on-surface">HNS Grad</CardTitle>
+            </div>
+            <CardDescription className="ml-3">Kombinerat vänster + höger</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             {hnsData.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-4">Ingen data tillgänglig</p>
             ) : (
-              <BarChart data={hnsData} maxValue={maxHns} color="hsl(200 70% 45%)" />
+              <PieChart data={hnsData} />
             )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Hörapparattyp</CardTitle>
-            <CardDescription>Kombinerat vänster + höger</CardDescription>
+        <Card className="rounded-xl overflow-hidden shadow-sm border-outline-variant">
+          <CardHeader className="bg-primary/5 border-b border-primary/20 px-6 py-4">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="w-1 h-5 bg-primary rounded-full"></div>
+              <CardTitle className="text-base font-bold text-on-surface">Hörapparattyp</CardTitle>
+            </div>
+            <CardDescription className="ml-3">Kombinerat vänster + höger</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             {haData.length === 0 ? (
               <p className="text-sm text-muted-foreground text-center py-4">Ingen data tillgänglig</p>
             ) : (
-              <BarChart data={haData} maxValue={maxHa} color="hsl(180 60% 40%)" />
+              <PieChart data={haData} />
             )}
           </CardContent>
         </Card>
       </div>
 
       {/* Row 3: Situational ratings — percentage table */}
-      <Card>
-        <CardHeader>
+      <Card className="rounded-xl overflow-hidden shadow-sm border-outline-variant">
+        <CardHeader className="bg-primary/5 border-b border-primary/20 px-6 py-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-base">Situationsbedömning</CardTitle>
-              <CardDescription>
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-1 h-5 bg-primary rounded-full"></div>
+                <CardTitle className="text-base font-bold text-on-surface">Situationsbedömning</CardTitle>
+              </div>
+              <CardDescription className="ml-3">
                 Procentuell fördelning av svar per situation
               </CardDescription>
             </div>
-            <div className="flex rounded-md overflow-hidden border text-sm self-start sm:self-center">
+            <div className="flex rounded-md overflow-hidden border border-outline-variant text-sm self-start sm:self-center bg-surface">
               <button
                 onClick={() => setSitTab("all")}
-                className={`px-4 py-1.5 font-medium transition-colors ${
-                  sitTab === "all" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                className={`px-4 py-1.5 font-bold transition-colors ${
+                  sitTab === "all" ? "bg-primary text-on-primary" : "text-on-surface-variant hover:bg-surface-container-low"
                 }`}
               >
                 Alla ({sessions0to6Count + sessions7to18Count})
               </button>
               <button
                 onClick={() => setSitTab("0-6")}
-                className={`px-4 py-1.5 font-medium transition-colors ${
-                  sitTab === "0-6" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                className={`px-4 py-1.5 font-bold transition-colors border-l border-outline-variant ${
+                  sitTab === "0-6" ? "bg-primary text-on-primary" : "text-on-surface-variant hover:bg-surface-container-low"
                 }`}
               >
                 0–6 år ({sessions0to6Count})
               </button>
               <button
                 onClick={() => setSitTab("7-18")}
-                className={`px-4 py-1.5 font-medium transition-colors ${
-                  sitTab === "7-18" ? "bg-primary text-primary-foreground" : "hover:bg-muted"
+                className={`px-4 py-1.5 font-bold transition-colors border-l border-outline-variant ${
+                  sitTab === "7-18" ? "bg-primary text-on-primary" : "text-on-surface-variant hover:bg-surface-container-low"
                 }`}
               >
                 7–18 år ({sessions7to18Count})
@@ -341,13 +397,15 @@ export function AnalysisCharts({
             </div>
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0">
           {currentTotal === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
+            <p className="text-sm text-muted-foreground text-center py-8">
               Inga sessioner i denna åldersgrupp
             </p>
           ) : (
-            <SituationalTable agg={currentSitAgg} frequencyOptions={frequencyOptions} />
+            <div className="p-6">
+              <SituationalTable agg={currentSitAgg} frequencyOptions={frequencyOptions} />
+            </div>
           )}
         </CardContent>
       </Card>

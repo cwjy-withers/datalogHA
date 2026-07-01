@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { BarChart3, Users, Clock, Ear, Filter, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AnalysisCharts } from "@/components/analysis/AnalysisCharts";
 
@@ -361,62 +362,69 @@ export function AnalysisPageClient({
       total: sessions.length,
       description: "av totalt " + sessions.length,
       icon: BarChart3,
+      color: "text-primary",
     },
     {
       title: "Unika Patienter",
       value: data.uniquePatients,
       description: "Distinkta patient-ID:n",
       icon: Users,
+      color: "text-secondary",
     },
     {
-      title: "Snitt Användning Vänster",
+      title: "Snitt Användning (V)",
       value: data.avgUsageLeft === "—" ? "—" : `${data.avgUsageLeft} h`,
-      description: "Genomsnittlig daglig användning",
+      description: "Daglig genomsnitt",
       icon: Clock,
+      color: "text-primary",
     },
     {
-      title: "Snitt Användning Höger",
+      title: "Snitt Användning (H)",
       value: data.avgUsageRight === "—" ? "—" : `${data.avgUsageRight} h`,
-      description: "Genomsnittlig daglig användning",
-      icon: Ear,
+      description: "Daglig genomsnitt",
+      icon: Clock,
+      color: "text-error",
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* ── Filter panel ── */}
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center gap-2">
-            <Filter className="h-4 w-4 text-muted-foreground" />
-            <CardTitle className="text-base">Filter</CardTitle>
+      <Card className="border border-outline-variant shadow-sm bg-surface rounded-xl overflow-hidden">
+        <CardHeader className="bg-primary/5 border-b border-primary/20 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-5 bg-primary rounded-full"></div>
+              <Filter className="h-4 w-4 text-primary" />
+              <CardTitle className="text-md font-bold text-on-surface">Filter</CardTitle>
+            </div>
             {activeFilters.length > 0 && (
               <button
                 onClick={clearAll}
-                className="ml-auto text-xs text-muted-foreground hover:text-destructive transition-colors"
+                className="text-xs font-bold text-primary hover:text-error transition-colors"
               >
                 Rensa alla
               </button>
             )}
           </div>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="p-6 space-y-6">
           {/* Row 1: Age group + Date range */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Age group */}
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
                 Åldersgrupp
               </p>
-              <div className="flex rounded-md overflow-hidden border text-sm">
+              <div className="flex rounded-md overflow-hidden border border-outline-variant text-sm bg-surface-container-low">
                 {(["all", "0-6", "7-18"] as const).map((v) => (
                   <button
                     key={v}
                     onClick={() => setAgeGroupFilter(v)}
-                    className={`flex-1 py-1.5 font-medium transition-colors ${
+                    className={`flex-1 py-2 font-bold transition-all ${
                       ageGroupFilter === v
-                        ? "bg-primary text-primary-foreground"
-                        : "hover:bg-muted"
+                        ? "bg-primary text-on-primary shadow-sm"
+                        : "hover:bg-surface-container-high text-on-surface-variant"
                     }`}
                   >
                     {v === "all" ? "Alla" : `${v} år`}
@@ -426,76 +434,140 @@ export function AnalysisPageClient({
             </div>
 
             {/* Date from */}
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
                 Datum från
               </p>
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full rounded-md border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full rounded-md border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
               />
             </div>
 
             {/* Date to */}
-            <div className="space-y-1.5">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">
                 Datum till
               </p>
               <input
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="w-full rounded-md border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+                className="w-full rounded-md border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
               />
             </div>
           </div>
 
           {/* Row 2: HNS — full width, no wrap */}
           {allHnsGrades.length > 0 && (
-            <CheckboxGroup
-              label="HNS Grad"
-              options={allHnsGrades}
-              selected={selectedHnsGrades}
-              onChange={setSelectedHnsGrades}
-              wrap={false}
-            />
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">HNS Grad</p>
+              <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                {allHnsGrades.map((opt) => {
+                  const active = selectedHnsGrades.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      onClick={() => setSelectedHnsGrades(active ? selectedHnsGrades.filter(v => v !== opt) : [...selectedHnsGrades, opt])}
+                      className={`shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                        active
+                          ? "bg-primary text-on-primary border-primary shadow-sm"
+                          : "bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-high"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           {/* Row 3: HNS Type */}
           {allHnsTypes.length > 0 && (
-            <CheckboxGroup
-              label="Typ av hörselnedsättning"
-              options={allHnsTypes}
-              selected={selectedHnsTypes}
-              onChange={setSelectedHnsTypes}
-            />
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Typ av hörselnedsättning</p>
+              <div className="flex flex-wrap gap-2">
+                {allHnsTypes.map((opt) => {
+                  const active = selectedHnsTypes.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      onClick={() => setSelectedHnsTypes(active ? selectedHnsTypes.filter(v => v !== opt) : [...selectedHnsTypes, opt])}
+                      className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                        active
+                          ? "bg-primary text-on-primary border-primary shadow-sm"
+                          : "bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-high"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           {/* Row 4: HA type */}
           {allHaTypes.length > 0 && (
-            <CheckboxGroup
-              label="Hörapparattyp"
-              options={allHaTypes}
-              selected={selectedHaTypes}
-              onChange={setSelectedHaTypes}
-            />
+            <div className="space-y-2">
+              <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Hörapparattyp</p>
+              <div className="flex flex-wrap gap-2">
+                {allHaTypes.map((opt) => {
+                  const active = selectedHaTypes.includes(opt);
+                  return (
+                    <button
+                      key={opt}
+                      onClick={() => setSelectedHaTypes(active ? selectedHaTypes.filter(v => v !== opt) : [...selectedHaTypes, opt])}
+                      className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                        active
+                          ? "bg-primary text-on-primary border-primary shadow-sm"
+                          : "bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-high"
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
 
           {/* Row 5: Symmetrical HNS */}
-          <CheckboxGroup
-            label="Liksidig hörselnedsättning"
-            options={["Ja", "Nej"]}
-            selected={selectedSymmetrical}
-            onChange={setSelectedSymmetrical}
-          />
+          <div className="space-y-2">
+            <p className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">Liksidig hörselnedsättning</p>
+            <div className="flex gap-2">
+              {["Ja", "Nej"].map((opt) => {
+                const active = selectedSymmetrical.includes(opt);
+                return (
+                  <button
+                    key={opt}
+                    onClick={() => setSelectedSymmetrical(active ? selectedSymmetrical.filter(v => v !== opt) : [...selectedSymmetrical, opt])}
+                    className={`px-4 py-1.5 rounded-full text-xs font-bold border transition-all ${
+                      active
+                        ? "bg-primary text-on-primary border-primary shadow-sm"
+                        : "bg-surface border-outline-variant text-on-surface-variant hover:bg-surface-container-high"
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           {/* Active chips */}
           {activeFilters.length > 0 && (
-            <div className="flex flex-wrap gap-2 pt-1 border-t">
+            <div className="flex flex-wrap gap-2 pt-4 border-t border-outline-variant">
               {activeFilters.map((f) => (
-                <FilterChip key={f.label} label={f.label} onRemove={f.clear} />
+                <span key={f.label} className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-bold bg-primary-container/20 text-primary border border-primary-container/30">
+                  {f.label}
+                  <button onClick={f.clear} className="ml-1 hover:text-error transition-colors">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </span>
               ))}
             </div>
           )}
@@ -503,25 +575,27 @@ export function AnalysisPageClient({
       </Card>
 
       {/* ── Stat cards ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {statCards.map((card) => (
-          <Card key={card.title}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-              <card.icon className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{card.value}</div>
-              <p className="text-xs text-muted-foreground mt-1">{card.description}</p>
-            </CardContent>
-          </Card>
+          <div key={card.title} className="bg-surface border border-outline-variant rounded-lg p-5 shadow-sm flex flex-col justify-between">
+            <div className="flex justify-between items-start mb-4">
+              <span className="text-[11px] font-bold text-on-surface-variant uppercase tracking-wider">{card.title}</span>
+              <card.icon className={cn("w-5 h-5", card.color)} />
+            </div>
+            <div>
+              <span className="text-3xl font-bold text-on-surface">{card.value}</span>
+              <p className="text-xs text-on-surface-variant mt-1">
+                {card.description}
+              </p>
+            </div>
+          </div>
         ))}
       </div>
 
       {/* ── Charts ── */}
       {data.totalSessions === 0 ? (
-        <Card>
-          <CardContent className="py-16 text-center text-muted-foreground">
+        <Card className="border-outline-variant bg-surface">
+          <CardContent className="py-24 text-center text-on-surface-variant font-medium">
             Inga sessioner matchar de valda filtren.
           </CardContent>
         </Card>

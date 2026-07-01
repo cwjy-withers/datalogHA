@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Save } from "lucide-react";
+import { ChevronLeft, ChevronRight, Save, CheckCircle2 } from "lucide-react";
 
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { formSchema, type FormValues } from "@/lib/schemas";
@@ -89,7 +90,49 @@ export default function NewSessionPage() {
         mode: "onChange",
     });
 
-    const { trigger, handleSubmit, getValues } = form;
+    const { trigger, handleSubmit, getValues, reset } = form;
+
+    useEffect(() => {
+        const fetchDuplicateSession = async () => {
+            const params = new URLSearchParams(window.location.search);
+            const duplicateFrom = params.get("duplicateFrom");
+            if (!duplicateFrom) return;
+
+            try {
+                const res = await fetch(`/api/sessions/${duplicateFrom}`);
+                if (!res.ok) return;
+                const data = await res.json();
+                
+                // Keep the current date, but copy the patient data
+                const currentVals = getValues();
+                
+                reset({
+                    ...currentVals,
+                    patientId: data.patient.customId,
+                    ageGroup: data.ageGroup,
+                    birthYear: data.birthYear || "",
+                    basnedsattningLeft: data.basnedsattningLeft,
+                    basnedsattningRight: data.basnedsattningRight,
+                    diskantnedsattningLeft: data.diskantnedsattningLeft,
+                    diskantnedsattningRight: data.diskantnedsattningRight,
+                    flatLossLeft: data.flatLossLeft,
+                    flatLossRight: data.flatLossRight,
+                    symmetricalHearingLoss: data.symmetricalHearingLoss,
+                    hnsGradeLeft: data.hnsGradeLeft || "",
+                    hnsGradeRight: data.hnsGradeRight || "",
+                    hnsTypeLeft: data.hnsTypeLeft || "",
+                    hnsTypeRight: data.hnsTypeRight || "",
+                    haTypeLeft: data.haTypeLeft || "",
+                    haTypeRight: data.haTypeRight || "",
+                });
+            } catch (err) {
+                console.error("Failed to load session to duplicate:", err);
+            }
+        };
+
+        fetchDuplicateSession();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const nextStep = async () => {
         let isValid = false;
@@ -221,139 +264,156 @@ export default function NewSessionPage() {
 
     if (hasSubmitted && submittedData) {
         return (
-            <div className="min-h-screen bg-muted/30 p-4 md:p-8 flex items-center justify-center">
-                <Card className="max-w-md w-full text-center p-6 space-y-6">
-                    <div className="flex justify-center">
-                        <div className="h-16 w-16 bg-green-100 rounded-full flex items-center justify-center text-green-600">
-                            <Save className="h-8 w-8" />
-                        </div>
+            <div className="space-y-8 max-w-4xl mx-auto">
+                <div className="flex flex-col items-center justify-center py-20 text-center space-y-6 bg-surface border border-outline-variant rounded-xl shadow-sm">
+                    <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                        <CheckCircle2 className="h-10 w-10" />
                     </div>
-                    <CardTitle className="text-2xl">Session Sparad!</CardTitle>
-                    <CardDescription>
-                        Resultaten har exporterats till Excel-filen och databasen.
-                    </CardDescription>
+                    <div className="space-y-2 px-6">
+                        <h1 className="text-3xl font-bold tracking-tight text-on-surface">Session Sparad!</h1>
+                        <p className="text-on-surface-variant text-lg">
+                            Sessionen för patient <strong>{submittedData.patientId}</strong> har registrerats i databasen och lagts till i Excel-loggen.
+                        </p>
+                    </div>
+                    
+                    <div className="p-4 bg-muted/50 rounded-md text-sm text-center mx-6">
+                        <p className="font-semibold">PDF-export är inaktiverad i denna version.</p>
+                        <p>All data har sparats till Master Excel-filen.</p>
+                    </div>
 
-                    <div className="flex flex-col gap-3 pt-4">
-                        {/* PDF Generation Disabled for Build Stability
-            <PDFDownloadLink
-              document={<PDFReport data={submittedData} />}
-              fileName={`Rapport_${submittedData.patientId}_${new Date().toISOString().split('T')[0]}.pdf`}
-            >
-              {({ blob, url, loading, error }) => (
-                <Button className="w-full" disabled={loading}>
-                  {loading ? "Genererar PDF..." : "Ladda ner PDF-rapport"}
-                </Button>
-              )}
-            </PDFDownloadLink>
-            */}
-                        <div className="p-4 bg-muted/50 rounded-md text-sm text-center">
-                            <p className="font-semibold">PDF-export är inaktiverad i denna version.</p>
-                            <p>All data har sparats till Master Excel-filen.</p>
-                        </div>
-
-                        <Button variant="outline" onClick={() => router.push("/")}>
+                    <div className="flex flex-wrap gap-4 justify-center pt-4">
+                        <Button variant="outline" size="lg" className="h-12 px-8 border-outline-variant hover:bg-surface-container-high" onClick={() => router.push("/")}>
                             Gå till startsidan
                         </Button>
-                        <Button variant="ghost" onClick={() => window.location.reload()}>
+                        <Button size="lg" className="h-12 px-8 bg-primary text-on-primary hover:bg-primary/90" onClick={() => window.location.reload()}>
                             Ny session
                         </Button>
                     </div>
-                </Card>
+                </div>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-muted/30 p-4 md:p-8">
-            <div className="mx-auto max-w-4xl space-y-8">
+        <div className="space-y-8 max-w-5xl mx-auto">
+            {/* Page Header */}
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-4xl font-bold tracking-tight text-on-surface">Ny Session</h1>
+                    <p className="text-body-md text-on-surface-variant">
+                        Steg {currentStep} av {steps.length}: {steps[currentStep - 1].title}
+                    </p>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Button variant="outline" onClick={() => router.push("/")} className="border-outline-variant hover:bg-surface-container-high">
+                        Avbryt
+                    </Button>
+                </div>
+            </div>
 
-                {/* Header */}
-                <div className="flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-tight">Ny Session</h1>
-                        <p className="text-muted-foreground">
-                            Steg {currentStep} av {steps.length}: {steps[currentStep - 1].title}
-                        </p>
+            {/* Stepper UI */}
+            <div className="relative">
+                <div className="absolute top-5 left-0 w-full h-0.5 bg-surface-container-highest z-0 hidden sm:block" />
+                <div className="relative z-10 flex justify-between">
+                    {[1, 2, 3].map((s) => (
+                        <div key={s} className="flex flex-col items-center gap-2">
+                            <div
+                                className={cn(
+                                    "h-10 w-10 rounded-full flex items-center justify-center font-bold transition-all border-2",
+                                    currentStep === s
+                                        ? "bg-primary border-primary text-on-primary scale-110 shadow-sm"
+                                        : currentStep > s
+                                            ? "bg-primary-container border-primary-container text-on-primary-container"
+                                            : "bg-surface border-outline-variant text-on-surface-variant"
+                                )}
+                            >
+                                {currentStep > s ? <CheckCircle2 className="h-5 w-5" /> : s}
+                            </div>
+                            <span
+                                className={cn(
+                                    "text-xs font-bold hidden sm:block",
+                                    currentStep === s ? "text-primary" : "text-on-surface-variant"
+                                )}
+                            >
+                                {s === 1 ? "Patientinfo" : s === 2 ? "Bedömning" : "Klinisk Data"}
+                            </span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            {/* Form Content */}
+            <Card className="border border-outline-variant shadow-sm bg-surface overflow-hidden rounded-xl">
+                <CardHeader className="bg-primary/5 border-b border-primary/20 px-8 py-6">
+                    <div className="flex items-center gap-2 mb-1">
+                        <div className="w-1 h-6 bg-primary rounded-full"></div>
+                        <CardTitle className="text-xl font-bold text-on-surface">{steps[currentStep - 1].title}</CardTitle>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <ModeToggle />
-                        <Button variant="outline" onClick={() => router.push("/")}>
-                            Avbryt
+                    <CardDescription className="text-on-surface-variant ml-3">{steps[currentStep - 1].description}</CardDescription>
+                </CardHeader>
+                <CardContent className="p-8">
+                    <FormProvider {...form}>
+                        <form onSubmit={handleSubmit(handlePreSubmit as any)} className="space-y-8">
+                            {currentStep === 1 && <Step1PatientInfo />}
+                            {currentStep === 2 && <Step2Situation />}
+                            {currentStep === 3 && <Step3ClinicalData />}
+                        </form>
+                    </FormProvider>
+                </CardContent>
+                <CardFooter className="flex justify-between border-t border-outline-variant bg-surface-container-lowest p-6 px-8">
+                    <Button
+                        variant="outline"
+                        onClick={prevStep}
+                        disabled={currentStep === 1}
+                        className="border-outline-variant hover:bg-surface-container-high"
+                    >
+                        <ChevronLeft className="mr-2 h-4 w-4" />
+                        Tillbaka
+                    </Button>
+
+                    {currentStep < steps.length ? (
+                        <Button onClick={nextStep} className="bg-primary text-on-primary hover:bg-primary/90 px-8">
+                            Nästa
+                            <ChevronRight className="ml-2 h-4 w-4" />
                         </Button>
-                    </div>
-                </div>
-
-                {/* Progress Bar (Simple) */}
-                <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
-                    <div
-                        className="h-full bg-primary transition-all duration-300 ease-in-out"
-                        style={{ width: `${(currentStep / steps.length) * 100}%` }}
-                    />
-                </div>
-
-                {/* Form Content */}
-                <Card className="border-t-4 border-t-primary shadow-md">
-                    <CardHeader>
-                        <CardTitle>{steps[currentStep - 1].title}</CardTitle>
-                        <CardDescription>{steps[currentStep - 1].description}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <FormProvider {...form}>
-                            <form onSubmit={handleSubmit(handlePreSubmit as any)} className="space-y-8">
-                                {currentStep === 1 && <Step1PatientInfo />}
-                                {currentStep === 2 && <Step2Situation />}
-                                {currentStep === 3 && <Step3ClinicalData />}
-                            </form>
-                        </FormProvider>
-                    </CardContent>
-                    <CardFooter className="flex justify-between border-t bg-muted/20 p-6">
-                        <Button
-                            variant="outline"
-                            onClick={prevStep}
-                            disabled={currentStep === 1}
+                    ) : (
+                        <Button 
+                            onClick={handleSubmit(handlePreSubmit as any)} 
+                            disabled={isSubmitting} 
+                            className="bg-primary text-on-primary hover:bg-primary/90 px-8 font-bold"
                         >
-                            <ChevronLeft className="mr-2 h-4 w-4" />
-                            Tillbaka
+                            {isSubmitting ? "Sparar..." : "Spara Session"}
+                            {!isSubmitting && <Save className="ml-2 h-4 w-4" />}
                         </Button>
+                    )}
+                </CardFooter>
+            </Card>
 
-                        {currentStep < steps.length ? (
-                            <Button onClick={nextStep}>
-                                Nästa
-                                <ChevronRight className="ml-2 h-4 w-4" />
-                            </Button>
-                        ) : (
-                            <Button onClick={handleSubmit(handlePreSubmit as any)} disabled={isSubmitting} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                                {isSubmitting ? "Sparar..." : "Spara & Exportera"}
-                                {!isSubmitting && <Save className="ml-2 h-4 w-4" />}
-                            </Button>
-                        )}
-                    </CardFooter>
-                </Card>
-
-                {/* Warning Modal */}
-                <AlertDialog open={showWarning} onOpenChange={setShowWarning}>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Varning: Ofullständiga uppgifter</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Vissa fält har inte fyllts i (t.ex. situationer, klinisk data eller val av hörapparat).
-                                Är du säker på att du vill fortsätta ändå och spara blanka värden?
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel onClick={() => setShowWarning(false)}>Avbryt</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => {
+            {/* Warning Modal */}
+            <AlertDialog open={showWarning} onOpenChange={setShowWarning}>
+                <AlertDialogContent className="bg-surface border-outline-variant">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle className="text-on-surface">Varning: Ofullständiga uppgifter</AlertDialogTitle>
+                        <AlertDialogDescription className="text-on-surface-variant">
+                            Vissa fält har inte fyllts i (t.ex. situationer, klinisk data eller val av hörapparat).
+                            Är du säker på att du vill fortsätta ändå och spara blanka värden?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={() => setShowWarning(false)} className="border-outline-variant">Avbryt</AlertDialogCancel>
+                        <AlertDialogAction 
+                            onClick={() => {
                                 if (pendingSubmitData) {
                                     onSubmit(pendingSubmitData);
                                 }
-                            }}>
-                                Fortsätt ändå
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-
-            </div>
+                            }}
+                            className="bg-primary text-on-primary hover:bg-primary/90"
+                        >
+                            Fortsätt ändå
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }

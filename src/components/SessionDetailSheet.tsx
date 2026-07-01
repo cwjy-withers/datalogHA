@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { X, User, Ear, Clock, Activity, CheckCircle2, Pencil } from "lucide-react";
+import { X, User, Ear, Clock, Activity, CheckCircle2, Pencil, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { Separator } from "@/components/ui/separator";
@@ -31,6 +31,8 @@ export type SessionDetail = {
   haTypeRight: string | null;
   situationalData: string;
   patient: { customId: string };
+  sessionNumber?: number;
+  totalSessions?: number;
 };
 
 interface Props {
@@ -150,13 +152,18 @@ export function SessionDetailSheet({ session, onClose }: Props) {
             {/* Header */}
             <div className="flex items-start justify-between px-6 py-5 border-b bg-muted/30">
               <div>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Sessionsdetaljer</p>
-                <h2 className="text-lg font-bold">{session.patient.customId}</h2>
-                <p className="text-sm text-muted-foreground">
-                  {format(new Date(session.date), "d MMMM yyyy")} · {session.ageGroup} år
+                <h2 className="text-lg font-bold">Patienten ID: {session.patient.customId}</h2>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider mt-0.5 whitespace-nowrap">
+                  Sessionsdetaljer{session.sessionNumber ? ` (${session.sessionNumber} av ${session.totalSessions})` : ""}
                 </p>
               </div>
               <div className="flex items-center gap-2 ml-4 mt-1">
+                <Button asChild size="sm" variant="default">
+                  <Link href={`/new-session?duplicateFrom=${session.id}`}>
+                    <PlusCircle className="h-3.5 w-3.5 mr-1.5" />
+                    Ny uppföljning
+                  </Link>
+                </Button>
                 <Button asChild size="sm" variant="outline">
                   <Link href={`/edit-session/${session.id}`}>
                     <Pencil className="h-3.5 w-3.5 mr-1.5" />

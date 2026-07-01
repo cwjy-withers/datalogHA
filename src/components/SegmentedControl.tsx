@@ -19,7 +19,7 @@ export function SegmentedControl({
     return (
         <div
             className={cn(
-                "flex p-1 rounded-lg bg-secondary text-secondary-foreground w-full overflow-hidden",
+                "flex p-1 rounded-lg bg-surface-container-low border border-outline-variant/30 text-on-surface-variant w-full overflow-hidden shadow-inner",
                 className
             )}
         >
@@ -32,10 +32,10 @@ export function SegmentedControl({
                         disabled={disabled}
                         onClick={() => onChange(option)}
                         className={cn(
-                            "flex-1 py-1.5 text-xs sm:text-sm font-medium transition-all rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                            "flex-1 py-1.5 text-[11px] sm:text-xs font-bold transition-all rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
                             isSelected
-                                ? "bg-background shadow-sm text-foreground"
-                                : "text-muted-foreground hover:bg-background/50",
+                                ? "bg-white shadow-sm text-primary scale-[1.02]"
+                                : "text-on-surface-variant/70 hover:bg-white/40 hover:text-on-surface",
                             disabled && "opacity-50 cursor-not-allowed"
                         )}
                     >
